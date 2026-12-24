@@ -234,6 +234,22 @@ def test_with_gh_sets_secrets_from_local_keys_before_opening_the_pull_request(
     assert "OPENAI_API_KEY" not in workflow
 
 
+def test_running_the_whole_repository_pushes_only_the_workflow(repo):
+    _write_test_file(repo)
+    _git(repo.work, "add", "tests")
+    _git(repo.work, "commit", "-m", "tests")
+    _git(repo.work, "push")
+    (repo.work / "README.md").write_text("support bot\nlocal edit\n")
+    (repo.work / "notes.txt").write_text("scratch\n")
+
+    result = runner.invoke(app, ["link-ci", ".", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert "deepeval test run ." in _remote_file(repo, BRANCH, WORKFLOW_PATH)
+    assert _remote_file(repo, BRANCH, "README.md") == "support bot\n"
+    assert _remote_file(repo, BRANCH, "notes.txt") is None
+
+
 def test_exits_early_when_the_workflow_is_already_on_the_default_branch(repo):
     _write_test_file(repo)
     (repo.work / ".github" / "workflows").mkdir(parents=True)

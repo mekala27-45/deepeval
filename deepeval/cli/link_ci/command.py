@@ -286,7 +286,10 @@ def _uncommitted_files(
         relative = absolute.relative_to(root).as_posix()
     except ValueError as e:
         raise LinkCiError(f"{path} is outside the repository at {root}.") from e
-    if exists_on_ref(root, default_ref, relative):
+    # The repository root is always on the default branch. Git can't look it
+    # up as `<ref>:.`, and listing it would add every file in the working
+    # tree, uncommitted edits included.
+    if absolute == root or exists_on_ref(root, default_ref, relative):
         return []
     if absolute.is_file():
         return [relative]
